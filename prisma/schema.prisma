@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  role          Role      @default(USER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  organizations OrganizationMember[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members OrganizationMember[]
+  brands  Brand[]
+}
+
+model OrganizationMember {
+  id             String     @id @default(cuid())
+  userId         String
+  organizationId String
+  role           MemberRole @default(MEMBER)
+  createdAt      DateTime   @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+}
+
+model Brand {
+  id              String      @id @default(cuid())
+  organizationId  String
+  legalName       String
+  ein             String
+  country         String
+  street          String
+  city            String
+  state           String
+  postalCode      String
+  businessType    String
+  website         String
+  industry        String
+  contactName     String
+  contactEmail    String
+  contactPhone    String
+  twilioSid       String?
+  status          BrandStatus @default(DRAFT)
+  complianceScore Int?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaigns    Campaign[]
+}
+
+model Campaign {
+  id                 String         @id @default(cuid())
+  brandId            String
+  description        String
+  messageSample1     String
+  messageSample2     String
+  messageSample3     String
+  optInMethod        String
+  optOutFlow         String
+  helpResponse       String
+  useCaseType        String
+  estimatedVolume    Int            @default(0)
+  numberPool         Boolean        @default(false)
+  numberType         String         @default("LOCAL")
+  twilioSid          String?
+  status             CampaignStatus @default(DRAFT)
+  complianceWarnings String[]
+  complianceScore    Int?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  brand        Brand              @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  useCases     MessagingUseCase[]
+  phoneNumbers PhoneNumber[]
+}
+
+model MessagingUseCase {
+  id          String   @id @default(cuid())
+  campaignId  String
+  useCase     String
+  description String?
+  createdAt   DateTime @default(now())
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+}
+
+model PhoneNumber {
+  id          String            @id @default(cuid())
+  campaignId  String
+  phoneNumber String
+  status      PhoneNumberStatus @default(PENDING)
+  twilioSid   String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum BrandStatus {
+  DRAFT
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum CampaignStatus {
+  DRAFT
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum PhoneNumberStatus {
+  PENDING
+  LINKED
+  FAILED
+}
